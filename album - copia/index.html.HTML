@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Álbum de Recuerdos Mágico</title>
+
+<style>
+
+/* GENERAL */
+
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:linear-gradient(135deg,#1a1a1a,#2b2b2b);
+color:white;
+display:flex;
+flex-direction:column;
+align-items:center;
+text-align:center;
+min-height:100vh;
+overflow-x:hidden;
+}
+
+/* LOGIN */
+
+#loginContainer{
+position:absolute;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+background:rgba(0,0,0,0.8);
+padding:40px;
+border-radius:15px;
+display:flex;
+flex-direction:column;
+align-items:center;
+}
+
+#loginContainer input{
+margin:10px;
+padding:10px;
+border-radius:8px;
+border:none;
+width:200px;
+font-size:16px;
+}
+
+#loginContainer button{
+padding:10px 20px;
+border:none;
+border-radius:8px;
+background:#f5c87c;
+font-weight:bold;
+cursor:pointer;
+}
+
+#loginContainer button:hover{
+background:#e0a84f;
+}
+
+/* TITULO */
+
+h1{
+margin-top:40px;
+color:#f5c87c;
+font-size:40px;
+}
+
+/* SELECTOR */
+
+.selector{
+margin:20px;
+padding:10px;
+font-size:16px;
+border-radius:8px;
+border:none;
+background:#f5c87c;
+font-weight:bold;
+cursor:pointer;
+}
+
+/* FOTO */
+
+.foto-container{
+margin-top:20px;
+padding:10px;
+background:white;
+border-radius:12px;
+box-shadow:0 10px 30px rgba(0,0,0,0.7);
+display:inline-block;
+}
+
+.foto-container img{
+width:400px;
+max-width:90vw;
+border-radius:10px;
+transition:0.6s;
+}
+
+/* ANIMACION POLAROID */
+
+.polaroid{
+transform:rotate(-2deg) scale(0.95);
+animation:polaroidAnim 0.8s ease;
+}
+
+@keyframes polaroidAnim{
+0%{transform:scale(0.8) rotate(-8deg);opacity:0;}
+100%{transform:scale(1) rotate(0deg);opacity:1;}
+}
+
+/* DEDICATORIA */
+
+.dedicatoria{
+margin-top:25px;
+font-size:20px;
+max-width:600px;
+background:rgba(0,0,0,0.5);
+padding:20px;
+border-radius:12px;
+}
+
+/* BOTONES */
+
+.botones{
+margin-top:20px;
+}
+
+button{
+padding:10px 20px;
+margin:5px;
+border:none;
+border-radius:8px;
+background:#f5c87c;
+font-weight:bold;
+cursor:pointer;
+}
+
+button:hover{
+background:#e0a84f;
+}
+
+/* CANVAS */
+
+canvas{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+pointer-events:none;
+z-index:-1;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="loginContainer">
+<h2>NUESTRO ALBUM DE FOTOS 💖</h2>
+<input type="text" id="username" placeholder="Nombre">
+<input type="password" id="password" placeholder="Contraseña">
+<button onclick="login()">Entrar</button>
+</div>
+
+<h1 id="saludo" style="display:none;"></h1>
+
+<select id="selectorMomento" class="selector" style="display:none;"></select>
+
+<div class="foto-container" style="display:none;">
+<img id="fotoPrincipal">
+</div>
+
+<div class="botones" style="display:none;">
+<button onclick="cambiarFoto(-1)">⬅ Anterior</button>
+<button onclick="cambiarFoto(1)">Siguiente ➡</button>
+</div>
+
+<div class="dedicatoria" id="dedicatoria" style="display:none;"></div>
+
+<canvas id="petalos"></canvas>
+<canvas id="corazones"></canvas>
+
+<script>
+
+/* RECUERDOS */
+
+const recuerdos=[
+{titulo:"Primera cita",dedicatoria:"Nunca olvidaré nuestro primer encuentro en Sendero, fue el inicio de todo...",fotos:["fotos/fotos1.jpg","fotos/fotos2.jpg","fotos/fotos3.jpg","fotos/fotos4.jpg","fotos/fotos5.jpg","fotos/fotos6.jpg","fotos/fotos7.jpg"]},
+{titulo:"Pedida de novios",dedicatoria:"El día que nos convertimos en solo nosotros dos, un momento inolvidable.",fotos:["fotos/novia1.jpg","fotos/novia2.jpg","fotos/novia3.jpg","fotos/novia4.jpg","fotos/novia5.jpg","fotos/novia6.jpg","fotos/novia7.jpg"]},
+{titulo:"Nuestras fotos favoritas",dedicatoria:"Días llenos de risas y aventuras.",fotos:["fotos/fotofavorita1.jpg","fotos/fotofavorita2.jpg","fotos/fotofavorita3.jpg","fotos/fotofavorita4.jpg","fotos/fotofavorita5.jpg","fotos/fotofavorita6.jpg","fotos/fotofavorita7.jpg","fotos/fotofavorita8.jpg","fotos/fotofavorita9.jpg","fotos/fotofavorita10.jpg","fotos/fotofavorita11.jpg"]},
+{titulo:"Albercas",dedicatoria:"Momentos refrescantes bajo el sol.",fotos:["fotos/alberca1.jpg","fotos/alberca2.jpg","fotos/alberca3.jpg","fotos/alberca4.jpg","fotos/alberca5.jpg","fotos/alberca6.jpg","fotos/alberca7.jpg","fotos/alberca8.jpg"]},
+{titulo:"Rosas en tu vida",dedicatoria:"Cada ramo de flores representa mi amor por ti.",fotos:["fotos/rosa1.jpg","fotos/rosa2.jpg","fotos/rosa3.jpg","fotos/rosa4.jpg","fotos/rosa5.jpg","fotos/rosa6.jpg","fotos/rosa7.jpg","fotos/rosa8.jpg","fotos/rosa9.jpg","fotos/rosa10.jpg","fotos/rosa11.jpg","fotos/rosa12.jpg","fotos/rosa13.jpg","fotos/rosa14.jpg","fotos/rosa15.jpg"]},
+{titulo:"Feria de Salinas",dedicatoria:"Entre juegos y risas disfrutamos juntos.",fotos:["fotos/feria1.jpg","fotos/feria2.jpg","fotos/feria3.jpg","fotos/feria4.jpg","fotos/feria5.jpg","fotos/feria6.jpg","fotos/feria7.jpg","fotos/feria8.jpg","fotos/feria9.jpg","fotos/feria10.jpg","fotos/feria11.jpg","fotos/feria12.jpg"]},
+{titulo:"Santiago",dedicatoria:"Paisajes hermosos junto a ti.",fotos:["fotos/sant1.jpg","fotos/sant2.jpg","fotos/sant3.jpg","fotos/sant4.jpg","fotos/sant5.jpg","fotos/sant6.jpg","fotos/sant7.jpg","fotos/sant8.jpg","fotos/sant9.jpg"]},
+{titulo:"Tu cumpleaños",dedicatoria:"Celebrar tu vida es mi felicidad.",fotos:["fotos/tucum1.jpg","fotos/tucum2.jpg","fotos/tucum3.jpg","fotos/tucum4.jpg"]},
+{titulo:"Mi cumpleaños",dedicatoria:"Gracias por hacer mi día especial.",fotos:["fotos/micum1.jpg","fotos/micum2.jpg","fotos/micum3.jpg","fotos/micum4.jpg","fotos/micum5.jpg","fotos/micum6.jpg","fotos/micum7.jpg","fotos/micum8.jpg","fotos/micum9.jpg"]}
+]
+
+let momentoActual=0
+let fotoActual=0
+
+const selector=document.getElementById("selectorMomento")
+const foto=document.getElementById("fotoPrincipal")
+const dedicatoria=document.getElementById("dedicatoria")
+const saludo=document.getElementById("saludo")
+
+function login(){
+const user=document.getElementById("username").value
+const pass=document.getElementById("password").value
+
+if(user && pass==="100824"){
+
+document.getElementById("loginContainer").style.display="none"
+saludo.style.display="block"
+selector.style.display="block"
+document.querySelector(".foto-container").style.display="inline-block"
+document.querySelector(".botones").style.display="block"
+dedicatoria.style.display="block"
+
+iniciarAlbum(user)
+
+}else{
+alert("Usuario o contraseña incorrectos 💔")
+}
+}
+
+function iniciarAlbum(usuario){
+
+saludo.textContent=`Bienvenida, ${usuario}! 💖`
+selector.innerHTML=""
+
+recuerdos.forEach((m,index)=>{
+const option=document.createElement("option")
+option.value=index
+option.textContent=m.titulo
+selector.appendChild(option)
+})
+
+mostrarMomento(0)
+}
+
+function mostrarMomento(index){
+
+momentoActual=index
+fotoActual=0
+
+foto.classList.remove("polaroid")
+
+setTimeout(()=>{
+foto.src=recuerdos[index].fotos[0]
+foto.classList.add("polaroid")
+},50)
+
+dedicatoria.textContent=recuerdos[index].dedicatoria
+selector.value=index
+}
+
+function cambiarFoto(direccion){
+
+const fotos=recuerdos[momentoActual].fotos
+
+fotoActual+=direccion
+
+if(fotoActual<0) fotoActual=fotos.length-1
+if(fotoActual>=fotos.length) fotoActual=0
+
+foto.classList.remove("polaroid")
+
+setTimeout(()=>{
+foto.src=fotos[fotoActual]
+foto.classList.add("polaroid")
+},50)
+}
+
+selector.addEventListener("change",function(){
+mostrarMomento(parseInt(this.value))
+})
+
+/* PETALOS */
+
+const canvasPetalos=document.getElementById("petalos")
+const ctxPetalos=canvasPetalos.getContext("2d")
+
+canvasPetalos.width=window.innerWidth
+canvasPetalos.height=window.innerHeight
+
+const petalos=[]
+
+for(let i=0;i<40;i++){
+petalos.push({
+x:Math.random()*canvasPetalos.width,
+y:Math.random()*canvasPetalos.height,
+size:Math.random()*8+4,
+speed:Math.random()*2+1
+})
+}
+
+function dibujarPetalos(){
+
+ctxPetalos.clearRect(0,0,canvasPetalos.width,canvasPetalos.height)
+
+petalos.forEach(p=>{
+ctxPetalos.fillStyle="#ffb6c1"
+ctxPetalos.beginPath()
+ctxPetalos.ellipse(p.x,p.y,p.size,p.size/2,Math.PI/4,0,Math.PI*2)
+ctxPetalos.fill()
+
+p.y+=p.speed
+
+if(p.y>canvasPetalos.height){
+p.y=-10
+p.x=Math.random()*canvasPetalos.width
+}
+})
+
+requestAnimationFrame(dibujarPetalos)
+}
+
+dibujarPetalos()
+
+/* CORAZONES */
+
+const canvasCorazones=document.getElementById("corazones")
+const ctxCorazones=canvasCorazones.getContext("2d")
+
+canvasCorazones.width=window.innerWidth
+canvasCorazones.height=window.innerHeight
+
+const corazones=[]
+
+for(let i=0;i<25;i++){
+corazones.push({
+x:Math.random()*canvasCorazones.width,
+y:Math.random()*canvasCorazones.height,
+speed:Math.random()*1.5+0.5
+})
+}
+
+function dibujarCorazones(){
+
+ctxCorazones.clearRect(0,0,canvasCorazones.width,canvasCorazones.height)
+
+corazones.forEach(c=>{
+
+ctxCorazones.fillStyle="#ff4d6d"
+
+ctxCorazones.beginPath()
+ctxCorazones.moveTo(c.x,c.y)
+ctxCorazones.arc(c.x-3,c.y-3,3,0,Math.PI*2)
+ctxCorazones.arc(c.x+3,c.y-3,3,0,Math.PI*2)
+ctxCorazones.lineTo(c.x,c.y+5)
+ctxCorazones.fill()
+
+c.y+=c.speed
+
+if(c.y>canvasCorazones.height){
+c.y=-10
+c.x=Math.random()*canvasCorazones.width
+}
+})
+
+requestAnimationFrame(dibujarCorazones)
+}
+
+dibujarCorazones()
+
+</script>
+
+</body>
+</html>
